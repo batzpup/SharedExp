@@ -5,7 +5,7 @@ using Newtonsoft.Json.Linq;
 
 namespace SharedExp
 {
-    //I take no credit for this , this is work done @DaLion
+    //I take no credit for this , this is work done by @DaLion
     //Link here https://gitlab.com/daleao/sdv-mods/-/blob/dev/Shared/Extensions/SMAPI/ModHelperExtensions.cs
     public static class DaLionsModHelperExtension
     {

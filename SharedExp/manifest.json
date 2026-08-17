@@ -1,0 +1,10 @@
+﻿{
+  "Name": "SharedXp",
+  "Author": "Batzpup",
+  "Version": "1.1.3",
+  "Description": "Shares skill xp among all players in multiplayer",
+  "UniqueID": "SharedExp.Batzpup",
+  "EntryDll": "SharedExp.dll",
+  "MinimumApiVersion": "4.0.1",
+  "UpdateKeys": ["Nexus:14607"]
+}

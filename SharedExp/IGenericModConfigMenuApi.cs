@@ -5,11 +5,11 @@ using StardewModdingAPI;
 using StardewModdingAPI.Utilities;
 using StardewValley;
 
-namespace SharedExp
+namespace GenericModConfigMenu
 {
-       /// <summary>The API which lets other mods add a config UI through Generic Mod Config Menu.</summary>
+    /// <summary>The API which lets other mods add a config UI through Generic Mod Config Menu.</summary>
     public interface IGenericModConfigMenuApi
-       {
+    {
         /*********
         ** Methods
         *********/
@@ -92,7 +92,7 @@ namespace SharedExp
         /// <param name="fieldId">The unique field ID for use with <see cref="OnFieldChanged"/>, or <c>null</c> to auto-generate a randomized ID.</param>
         void AddTextOption(IManifest mod, Func<string> getValue, Action<string> setValue, Func<string> name, Func<string> tooltip = null, string[] allowedValues = null, Func<string, string> formatAllowedValue = null, string fieldId = null);
 
-        /// <summary>Add a key binding at the current position in the form.</summary>
+        /// <summary>Add a keybind at the current position in the form.</summary>
         /// <param name="mod">The mod's manifest.</param>
         /// <param name="getValue">Get the current value from the mod config.</param>
         /// <param name="setValue">Set a new value in the mod config.</param>
@@ -101,7 +101,7 @@ namespace SharedExp
         /// <param name="fieldId">The unique field ID for use with <see cref="OnFieldChanged"/>, or <c>null</c> to auto-generate a randomized ID.</param>
         void AddKeybind(IManifest mod, Func<SButton> getValue, Action<SButton> setValue, Func<string> name, Func<string> tooltip = null, string fieldId = null);
 
-        /// <summary>Add a key binding list at the current position in the form.</summary>
+        /// <summary>Add a keybind list at the current position in the form.</summary>
         /// <param name="mod">The mod's manifest.</param>
         /// <param name="getValue">Get the current value from the mod config.</param>
         /// <param name="setValue">Set a new value in the mod config.</param>
@@ -163,6 +163,10 @@ namespace SharedExp
         /// <summary>Open the config UI for a specific mod.</summary>
         /// <param name="mod">The mod's manifest.</param>
         void OpenModMenu(IManifest mod);
+
+        /// <summary>Open the config UI for a specific mod, as a child menu if there is an existing menu.</summary>
+        /// <param name="mod">The mod's manifest.</param>
+        void OpenModMenuAsChildMenu(IManifest mod);
 
         /// <summary>Get the currently-displayed mod config menu, if any.</summary>
         /// <param name="mod">The manifest of the mod whose config menu is being shown, or <c>null</c> if not applicable.</param>
