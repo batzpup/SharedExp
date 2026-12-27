@@ -1,45 +1,38 @@
 using System;
-using System.Reflection;
-using System.Threading;
-using HarmonyLib;
 using StardewModdingAPI;
 using StardewValley;
-using Object = System.Object;
+
 namespace SharedExp;
 
-public class ModPatches
+public static class ModPatches
 {
     static IMonitor Monitor;
-    static IModHelper Helper;
 
-
-
-    public static void Initialize(IMonitor monitor, IModHelper helper)
+    public static void Initialize(IMonitor monitor)
     {
         Monitor = monitor;
-        Helper = helper;
     }
 
 
     public static void SpaceCoreGainEXP(Farmer farmer, string skillName, int howMuch)
     {
-        if (Helper.ReadConfig<ModConfig>().LogLevel >= ConfigLogLevel.Debug)
+        if (ModEntry.Config.ShouldLog(ConfigLogLevel.Debug))
         {
             Monitor.Log($"Xp Gained {skillName} : {howMuch} (Wrapper Reverse Method)", LogLevel.Debug);
         }
         ReversePatches.SpaceCoreGainEXP(farmer, skillName, howMuch);
     }
 
-    public static void PreSpaceCoreGainEXP(Farmer farmer, string skillName, int amt)
+    public static void PreSpaceCoreGainEXP(Farmer farmer, string skillName, ref int amt)
     {
-        if (!Helper.ReadConfig<ModConfig>().SplitBetweenPlayers) return;
-        if (amt == 0)
+        if (!ModEntry.SplitBetweenPlayers) return;
+        if (amt <= 0)
             return;
-        int numberOfPlayers = Game1.getOnlineFarmers().Count;
+        int numberOfPlayers = MultiplayerSync.GetSharingPlayerCount();
         amt /= numberOfPlayers;
         if (amt == 0)
             amt = 1;
-        if (Helper.ReadConfig<ModConfig>().LogLevel >= ConfigLogLevel.Debug)
+        if (ModEntry.Config.ShouldLog(ConfigLogLevel.Debug))
         {
             Monitor.Log($"Xp split amongst {numberOfPlayers} players (SpaceCore Skills EXP PreGain)", LogLevel.Debug);
         }
@@ -53,17 +46,21 @@ public class ModPatches
             {
                 return;
             }
-            if (Helper.ReadConfig<ModConfig>().LogLevel >= ConfigLogLevel.Debug)
+            if (ModEntry.Config.ShouldLog(ConfigLogLevel.Debug))
             {
-                Monitor.Log($"Farmer {Game1.player.Name} gained {amt.ToString()} {skillName} (SpaceCore XP PostGain)",
+                Monitor.Log($"Farmer {farmer.Name} gained {amt.ToString()} {skillName} (SpaceCore XP PostGain)",
                 LogLevel.Debug);
-                Monitor.Log($"Farmer {Game1.player.Name} {skillName} now has {SpaceCoreHelper.GetExperienceFor(farmer,skillName)} xp (SpaceCore XP PostGain)",
-                LogLevel.Debug);
+                if (SpaceCoreHelper.TryGetExperienceFor(farmer, skillName, out int exp))
+                {
+                    Monitor.Log($"Farmer {farmer.Name} {skillName} now has {exp} xp (SpaceCore XP PostGain)", LogLevel.Debug);
+                }
             }
-            
-            XpGainMessage message = new(skillName, amt);
-            Helper.Multiplayer.SendMessage(message, "SharedExp.Batzpup.XPGainMessage",
-                modIDs: new[] { "SharedExp.Batzpup" });
+
+            MultiplayerSync.SendExp(skillName, amt);
+            if (!farmer.IsLocalPlayer)
+            {
+                SpaceCoreGainEXP(Game1.player, skillName, amt);
+            }
         }
         catch (Exception ex)
         {
@@ -71,4 +68,4 @@ public class ModPatches
         }
     }
 
-}
+}

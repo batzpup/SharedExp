@@ -9,40 +9,29 @@ namespace SharedExp;
 
 public static class SpaceCoreHelper
 {
-    public static Type? SpaceCoreSkills;
     static MethodInfo? _getExperienceForMethod;
     static MethodInfo? _addExperienceMethod;
     static MethodInfo? _getExperienceAndLevelsMethod;
-    static IMonitor Monitor;
-    static IModHelper Helper;
+    static IMonitor Monitor = null!;
 
-    public static MethodInfo GetExperienceForMethod
-    {
-        get => _getExperienceForMethod;
-    }
-
-    public static MethodInfo AddExperienceMethod
+    public static MethodInfo? AddExperienceMethod
     {
         get => _addExperienceMethod;
     }
 
-    public static MethodInfo GetExperienceAndLevelsMethod
+    public static void Initialize(IMonitor monitor)
     {
-        get => _getExperienceAndLevelsMethod;
-    }
-
-    public static void Initialize()
-    {
-        SpaceCoreSkills = AccessTools.TypeByName("SpaceCore.Skills");
-        if (SpaceCoreSkills == null)
+        Monitor = monitor;
+        Type? spaceCoreSkills = AccessTools.TypeByName("SpaceCore.Skills");
+        if (spaceCoreSkills == null)
         {
             Monitor.Log("SpaceCore Skills class not found.", LogLevel.Warn);
             return;
         }
 
-        _getExperienceForMethod = AccessTools.Method(SpaceCoreSkills, "GetExperienceFor", new[] { typeof(Farmer), typeof(string) });
-        _getExperienceAndLevelsMethod = AccessTools.Method(SpaceCoreSkills, "GetExperienceAndLevels", new[] { typeof(Farmer) });
-        _addExperienceMethod = AccessTools.Method(SpaceCoreSkills, "AddExperience");
+        _getExperienceForMethod = AccessTools.Method(spaceCoreSkills, "GetExperienceFor", new[] { typeof(Farmer), typeof(string) });
+        _getExperienceAndLevelsMethod = AccessTools.Method(spaceCoreSkills, "GetExperienceAndLevels", new[] { typeof(Farmer) });
+        _addExperienceMethod = AccessTools.Method(spaceCoreSkills, "AddExperience");
 
 
         if (_addExperienceMethod == null)
@@ -66,25 +55,30 @@ public static class SpaceCoreHelper
     }
 
 
-    public static int GetExperienceFor(Farmer farmer, string skillName)
+    public static bool TryGetExperienceFor(Farmer farmer, string skillName, out int exp)
     {
+        exp = 0;
         if (_getExperienceForMethod == null)
         {
-            if (Helper.ReadConfig<ModConfig>().LogLevel >= ConfigLogLevel.Warn)
+            if (ModEntry.Config.ShouldLog(ConfigLogLevel.Warn))
             {
                 Monitor.Log("GetExperienceFor method is not available.", LogLevel.Warn);
             }
-            return -1;
+            return false;
         }
         object? result = _getExperienceForMethod.Invoke(null, new object[] { farmer, skillName });
-        return result is int xp ? xp : -1;
+        if (result is not int value)
+            return false;
+
+        exp = value;
+        return true;
     }
 
     public static List<Tuple<string, int, int>> GetExperienceAndLevels(Farmer farmer)
     {
         if (_getExperienceAndLevelsMethod == null)
         {
-            if (Helper.ReadConfig<ModConfig>().LogLevel >= ConfigLogLevel.Warn)
+            if (ModEntry.Config.ShouldLog(ConfigLogLevel.Warn))
             {
                 Monitor.Log("GetExperienceAndLevels method is not available.", LogLevel.Warn);
             }

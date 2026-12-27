@@ -1,66 +1,99 @@
 ﻿using System;
+using Microsoft.Xna.Framework;
 using StardewModdingAPI;
 using StardewValley;
-using StardewValley.Menus;
 
 namespace SharedExp
 {
     public static class FarmerPatches
     {
         static IMonitor Monitor;
-        static IModHelper Helper;
-        // call this method from your Entry class
 
-
-        public static void Initialize(IMonitor monitor, IModHelper helper)
+        public static void Initialize(IMonitor monitor)
         {
             Monitor = monitor;
-            Helper = helper;
         }
 
         //Happens when recieving XP mod message
         public static void GainExperience(Farmer farmer, int which, int howMuch)
         {
             //my own prefix
-            if (Helper.ReadConfig<ModConfig>().LogLevel >= ConfigLogLevel.Debug)
+            if (ModEntry.Config.ShouldLog(ConfigLogLevel.Debug))
             {
                 Monitor.Log($"Xp Gained {(SkillNames)which} : {howMuch} (Wrapper Reverse Method)", LogLevel.Debug);
             }
+            int oldExp = farmer.experiencePoints[which];
             ReversePatches.FarmerGainExperience(farmer, which, howMuch);
 
             //postfix
+            TryGainLuck(farmer, which, howMuch, oldExp);
         }
 
-        public static void PreGainExperience(int which, ref int howMuch)
+        static void TryGainLuck(Farmer farmer, int which, int howMuch, int oldExp)
         {
-            if (!Helper.ReadConfig<ModConfig>().SplitBetweenPlayers) return;
-            if (howMuch == 0)
+            if (which != (int)SkillNames.Luck || howMuch <= 0 || !ModEntry.UseLuck)
                 return;
-            int numberOfPlayers = Game1.getOnlineFarmers().Count;
+            if (farmer.experiencePoints[which] != oldExp)
+                return;
+
+            int newExp = oldExp + howMuch;
+            farmer.experiencePoints[which] = newExp;
+
+            int oldLevel = farmer.luckLevel.Value;
+            int newLevel = Farmer.checkForLevelGain(oldExp, newExp);
+            if (newLevel <= oldLevel)
+                return;
+
+            farmer.luckLevel.Value = newLevel;
+            for (int i = oldLevel + 1; i <= newLevel; i++)
+            {
+                farmer.newLevels.Add(new Point(which, i));
+                if (farmer.newLevels.Count == 1)
+                {
+                    Game1.showGlobalMessage(Game1.content.LoadString("Strings\\1_6_Strings:NewIdeas"));
+                }
+            }
+        }
+
+        public static void PreGainExperience(Farmer __instance, int which, ref int howMuch, out int __state)
+        {
+            __state = __instance.experiencePoints[which];
+            if (!__instance.IsLocalPlayer) return;
+            if (!ModEntry.SplitBetweenPlayers) return;
+            if (howMuch <= 0)
+                return;
+            int numberOfPlayers = MultiplayerSync.GetSharingPlayerCount();
             howMuch /= numberOfPlayers;
             if (howMuch == 0)
                 howMuch = 1;
-            if (Helper.ReadConfig<ModConfig>().LogLevel >= ConfigLogLevel.Debug)
+            if (ModEntry.Config.ShouldLog(ConfigLogLevel.Debug))
             {
                 Monitor.Log($"Xp split amongst {numberOfPlayers} players(XP PreGain)", LogLevel.Debug);
             }
         }
 
-        public static void PostGainExperience(int which, int howMuch)
+        public static void PostGainExperience(Farmer __instance, int which, int howMuch, int __state)
         {
             try
             {
+                if (!__instance.IsLocalPlayer)
+                {
+                    return;
+                }
+
                 if (howMuch <= 0)
                 {
                     return;
                 }
 
-                if (!Helper.ReadConfig<ModConfig>().UseLuck && which == 5)
+                if (!ModEntry.UseLuck && which == (int)SkillNames.Luck)
                 {
                     return;
                 }
 
-                if (Helper.ReadConfig<ModConfig>().LogLevel >= ConfigLogLevel.Debug)
+                TryGainLuck(__instance, which, howMuch, __state);
+
+                if (ModEntry.Config.ShouldLog(ConfigLogLevel.Debug))
                 {
                     Monitor.Log($"Farmer {Game1.player.Name} gained {howMuch.ToString()} {(SkillNames)which} (XP PostGain)",
                         LogLevel.Debug);
@@ -69,9 +102,7 @@ namespace SharedExp
                         LogLevel.Debug);
                 }
 
-                XpGainMessage message = new(which.ToString(), howMuch);
-                Helper.Multiplayer.SendMessage(message, "SharedExp.Batzpup.XPGainMessage",
-                    modIDs: new[] { "SharedExp.Batzpup" });
+                MultiplayerSync.SendExp(which.ToString(), howMuch);
             }
             catch (Exception ex)
             {

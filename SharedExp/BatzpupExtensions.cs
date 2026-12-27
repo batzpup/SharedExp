@@ -1,6 +1,4 @@
-﻿using Microsoft.Xna.Framework;
-using Netcode;
-using StardewModdingAPI;
+﻿using StardewModdingAPI;
 using StardewValley;
 
 namespace SharedExp
@@ -8,10 +6,6 @@ namespace SharedExp
     
     public static class BatzpupExtensions
     {
-        public static Farmer GetHostFarmer()
-        {
-            return Game1.MasterPlayer;
-        }
         public static Farmer GetFarmerFromPeer(this IMultiplayerHelper helper, IMultiplayerPeer peer)
         {
             foreach (Farmer farmer in Game1.getOnlineFarmers())
